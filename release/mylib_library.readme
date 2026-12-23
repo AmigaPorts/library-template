@@ -1,0 +1,14 @@
+Short:        One line of at most 40 characters
+Author:       you@example.org (Your Name)
+Uploader:     you@example.org (Your Name)
+Type:         util/libs
+Version:      1.0
+Architecture: m68k-amigaos >= 2.0
+Distribution: Aminet
+
+What the library does.
+
+Libs-68000 has a build for any Amiga, and Libs-68020 a faster one for a 68020
+or better.
+
+Source: https://github.com/OWNER/REPOSITORY

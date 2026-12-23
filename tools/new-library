@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Turn the template into a library with a name of its own.
+
+It changes "mylib" in all files and file names, puts in your name, and removes
+itself and what else only the template needs. Run it once, in a new clone."""
+import argparse
+import datetime
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+HEADERS = set("""assert complex ctype errno fenv float inttypes limits locale malloc math memory setjmp
+    signal stdalign stdarg stdatomic stdbool stddef stdint stdio stdlib stdnoreturn string strings
+    tgmath threads time uchar unistd wchar wctype""".split())
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('name', help='without ".library": small letters and digits, such as "foo"')
+    p.add_argument('--prefix', help='for functions and the base, such as "Foo" for FooBase (default: the name with a capital)')
+    p.add_argument('--author', required=True, help='your name, for the licence and the readme')
+    p.add_argument('--email', required=True, help='for the Aminet readme, which is public')
+    p.add_argument('--repo', required=True, metavar='OWNER/NAME', help='the repository on GitHub')
+    args = p.parse_args()
+    prefix = args.prefix or args.name.capitalize()
+    if not re.fullmatch(r'[a-z][a-z0-9]*', args.name):
+        p.error('the name must be small letters and digits, and start with a letter')
+    if not re.fullmatch(r'[A-Z][A-Za-z0-9]*', prefix):
+        p.error('the prefix must be letters and digits, and start with a capital')
+    if not re.fullmatch(r'[\w.-]+/[\w.-]+', args.repo):
+        p.error('the repository must look like OWNER/NAME')
+    if args.name in HEADERS:
+        p.error(f'include/{args.name}.h would hide a header of the C library')
+    if len(args.name) > 15:
+        p.error('the name is too long: "NAME_library.readme" must fit in 30 characters')
+    if any(c in args.author + args.email for c in '\r\n'):
+        p.error('the name and the address must each be one line')
+
+    git = ['git', '-C', ROOT]
+    if subprocess.run(git + ['status', '--porcelain'], check=True, capture_output=True).stdout:
+        sys.exit('There are changes that are not committed. Commit or remove them first.')
+    files = subprocess.run(git + ['ls-files', '-z'], check=True, capture_output=True,
+                           text=True).stdout.split('\0')[:-1]
+
+    today = datetime.date.today()
+    changes = {
+        'mylib': args.name, 'MyLib': prefix, 'MYLIB': args.name.upper(),
+        'you@example.org': args.email, 'Your Name': args.author, 'OWNER/REPOSITORY': args.repo,
+        'Copyright (c) 2026': f'Copyright (c) {today.year}',
+        '"1.1.2026"': f'"{today.day}.{today.month}.{today.year}"',
+        '1.0 2026/01/01': f'1.0 {today:%Y/%m/%d}',
+    }
+    pattern = re.compile('|'.join(map(re.escape, changes)))
+    change = lambda text: pattern.sub(lambda m: changes[m[0]], text)
+
+    for name in 'README.md', 'LICENSE':
+        shutil.move(f'{ROOT}/tools/setup/{name}', f'{ROOT}/{name}')
+    os.rmdir(f'{ROOT}/tools/setup')
+    for name in 'tools/new-library', '.github/workflows/template.yml':
+        os.remove(f'{ROOT}/{name}')
+
+    for name in files:
+        old = f'{ROOT}/{name}'
+        if not os.path.exists(old):
+            continue
+        with open(old, encoding='utf-8', newline='') as f:
+            text = f.read()
+        with open(old, 'w', encoding='utf-8', newline='') as f:
+            f.write(change(text))
+        new = f'{ROOT}/{change(name)}'
+        if new != old:
+            os.makedirs(os.path.dirname(new), exist_ok=True)
+            os.rename(old, new)
+    shutil.rmtree(f'{ROOT}/build', ignore_errors=True)
+    print(f'This is now {args.name}.library. Look at it with "git status", then commit it.')
+
+
+main()

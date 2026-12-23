@@ -1,0 +1,19 @@
+==id $Id: mylib_lib.sfd 1.0 2026/01/01 $
+==copyright Copyright (c) 2026 Your Name
+==base _MyLibBase
+==basetype struct Library *
+==libname mylib.library
+==bias 30
+==include <exec/libraries.h>
+==include <mylib.h>
+==public
+==version 1
+* The order of these is fixed by the first release: programs call them by position.
+* After that only add at the end, under a new ==version that matches LIB_VERSION in
+* library/version.h.
+* Pointers go in a0-a3 and numbers in d0-d7. Leave a4 and a5 alone: a program may have
+* its small data base and frame pointer there. a6 is the library base.
+uint32_t MyLibChecksum(const void * data, uint32_t size)(a0,d0)
+int32_t MyLibReverse(const char * text, char ** result)(a0,a1)
+void MyLibFree(void * memory)(a0)
+==end

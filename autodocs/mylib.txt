@@ -1,0 +1,50 @@
+Text for mylib.doc. The build adds the prototypes and registers from the SFD.
+
+== --background--
+mylib.library reverses strings, and sums bytes.
+
+VERSIONS
+    Open the library with the version from which the functions you need
+    exist: "(V1)" after a function's name means version 1.
+
+TASKS
+    Any number of tasks can use the library at once. The functions make no
+    DOS calls, so tasks that are not processes can use them. They must not
+    be called from interrupts.
+
+STACK
+    A stack of 4096 bytes is enough.
+
+== MyLibChecksum sum
+Adler-32 checksum of a block of memory.
+FUNCTION
+Sums the bytes as zlib's adler32() does.
+INPUTS
+data - The bytes. They can start at an odd address.
+size - Their number.
+RESULT
+sum - The checksum. It is 1 for no bytes.
+
+== MyLibReverse error
+Reverse a string.
+FUNCTION
+Makes a copy of a string, with its characters in the opposite order.
+INPUTS
+text - The string.
+result - Where to put the address of the copy, or NULL after an error.
+RESULT
+error - MYLIB_OK, or MYLIB_NO_MEMORY.
+NOTES
+Give the copy to MyLibFree() when you no longer need it.
+SEE ALSO
+MyLibFree()
+
+== MyLibFree -
+Free memory that the library has allocated.
+FUNCTION
+Frees what a function of this library has made for you. Never use FreeMem()
+or free() for that.
+INPUTS
+memory - What to free. NULL does nothing.
+SEE ALSO
+MyLibReverse()
